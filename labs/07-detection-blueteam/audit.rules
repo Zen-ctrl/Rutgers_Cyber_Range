@@ -1,0 +1,40 @@
+## =====================================================================
+## RUCR detection ruleset (auditd)
+## Catches the techniques used by the offensive labs (01-09). Loaded into
+## /etc/audit/rules.d/ by this lab's deploy playbook.
+##
+## NOTE: the execve rules are intentionally broad so students can see every
+## command an attacker runs. That is noisy for production but ideal for a lab.
+## =====================================================================
+
+## Reset and set a generous buffer
+-D
+-b 8192
+
+## --- Sensitive file changes -----------------------------------------
+## Adding a UID-0 account (Lab 08), tampering with auth files
+-w /etc/passwd    -p wa -k rucr_passwd
+-w /etc/shadow    -p wa -k rucr_shadow
+-w /etc/group     -p wa -k rucr_group
+
+## sudoers tampering (Labs 02, 09)
+-w /etc/sudoers   -p wa -k rucr_sudoers
+-w /etc/sudoers.d -p wa -k rucr_sudoers
+
+## cron tampering (Lab 03)
+-w /etc/cron.d    -p wa -k rucr_cron
+-w /etc/crontab   -p wa -k rucr_cron
+
+## --- Privilege changes ----------------------------------------------
+## Any process setting its UID to 0 (Labs 01, 04, 05, 09)
+-a always,exit -F arch=b64 -S setuid -F a0=0 -k rucr_setuid_root
+-a always,exit -F arch=b32 -S setuid -F a0=0 -k rucr_setuid_root
+
+## Creating/altering file modes (used to set the setuid bit, Labs 01, 03)
+-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat -k rucr_chmod
+-a always,exit -F arch=b32 -S chmod,fchmod,fchmodat -k rucr_chmod
+
+## --- Execution ------------------------------------------------------
+## Every program execution (so you can follow an attacker's commands)
+-a always,exit -F arch=b64 -S execve -k rucr_exec
+-a always,exit -F arch=b32 -S execve -k rucr_exec

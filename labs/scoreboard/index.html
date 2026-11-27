@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scarlet Castle Cyber Range — Scoreboard</title>
+<style>
+  :root { --scarlet:#cc0033; --ink:#1d1d1f; --muted:#666; --bg:#f4f4f6;
+          --card:#fff; --line:#e3e3e8; --ok:#1a7f37; }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --ink:#eee; --muted:#9a9aa2; --bg:#16161a;
+      --card:#1f1f25; --line:#30303a; --ok:#3fb950; }
+  }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);
+       color:var(--ink);margin:0;padding:0;line-height:1.5}
+  header{background:var(--scarlet);color:#fff;padding:24px 16px}
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px}
+  h1{margin:0;font-size:1.5rem}
+  header p{margin:4px 0 0;opacity:.9;font-size:.9rem}
+  .score{margin:18px 0;background:var(--card);border:1px solid var(--line);
+         border-radius:10px;padding:16px}
+  .bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px}
+  .bar > i{display:block;height:100%;background:var(--scarlet);width:0;transition:width .3s}
+  .big{font-size:1.6rem;font-weight:700}
+  .entry{display:flex;align-items:center;gap:10px;background:var(--card);
+         border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0}
+  .entry.done{border-color:var(--ok)}
+  .entry .meta{flex:1;min-width:0}
+  .entry .name{font-weight:600}
+  .entry .cat{font-size:.8rem;color:var(--muted)}
+  .pts{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+  .tick{width:22px;text-align:center;font-size:1.1rem}
+  form.submit{display:flex;gap:8px;margin:12px 0}
+  input[type=text]{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;
+                   background:var(--card);color:var(--ink);font-size:1rem}
+  button{padding:10px 16px;border:0;border-radius:8px;background:var(--scarlet);
+         color:#fff;font-size:1rem;cursor:pointer}
+  button.secondary{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  #msg{min-height:1.4em;font-size:.95rem;margin:2px 0 0}
+  footer{color:var(--muted);font-size:.8rem;text-align:center;padding:20px}
+  h2{font-size:1rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Scarlet Castle Cyber Range — Scoreboard</h1>
+  <p>Paste a <code>RUCR{…}</code> flag to score it. Progress is saved in this browser.</p>
+</div></header>
+
+<main class="wrap">
+  <div class="score">
+    <div><span class="big" id="scoreNum">0</span> / <span id="scoreMax">0</span> points
+         &nbsp;·&nbsp; <span id="solvedNum">0</span>/<span id="solvedMax">0</span> flags</div>
+    <div class="bar"><i id="barFill"></i></div>
+  </div>
+
+  <form class="submit" id="flagForm" autocomplete="off">
+    <input type="text" id="flagInput" placeholder="RUCR{...}" aria-label="flag">
+    <button type="submit">Submit</button>
+  </form>
+  <p id="msg"></p>
+
+  <div id="board"></div>
+
+  <p style="text-align:center;margin-top:16px">
+    <button class="secondary" id="resetBtn" type="button">Reset my progress</button>
+  </p>
+</main>
+
+<footer>Flags are checked by SHA-256 in your browser — no answers are stored in this page.</footer>
+
+<script>
+// --- Minimal SHA-256 (public-domain style implementation) -----------------
+function sha256(ascii){
+  function rr(n,x){return (x>>>n)|(x<<(32-n));}
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var bytes=[],i;
+  for(i=0;i<ascii.length;i++){
+    var c=ascii.charCodeAt(i);
+    if(c<128){bytes.push(c);}
+    else if(c<2048){bytes.push(192|(c>>6),128|(c&63));}
+    else{bytes.push(224|(c>>12),128|((c>>6)&63),128|(c&63));}
+  }
+  var l=bytes.length, bl=l*8;
+  bytes.push(0x80);
+  while(bytes.length%64!==56)bytes.push(0);
+  for(i=7;i>=0;i--)bytes.push((bl/Math.pow(2,8*i))&0xff);
+  var w=new Array(64);
+  for(var j=0;j<bytes.length;j+=64){
+    for(i=0;i<16;i++)w[i]=(bytes[j+i*4]<<24)|(bytes[j+i*4+1]<<16)|(bytes[j+i*4+2]<<8)|(bytes[j+i*4+3]);
+    for(i=16;i<64;i++){
+      var s0=rr(7,w[i-15])^rr(18,w[i-15])^(w[i-15]>>>3);
+      var s1=rr(17,w[i-2])^rr(19,w[i-2])^(w[i-2]>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+    }
+    var a=H[0],b=H[1],c2=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(i=0;i<64;i++){
+      var S1=rr(6,e)^rr(11,e)^rr(25,e);
+      var ch=(e&f)^((~e)&g);
+      var t1=(h+S1+ch+K[i]+w[i])|0;
+      var S0=rr(2,a)^rr(13,a)^rr(22,a);
+      var maj=(a&b)^(a&c2)^(b&c2);
+      var t2=(S0+maj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c2;c2=b;b=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c2)|0;H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  var out="";
+  for(i=0;i<8;i++)out+=("00000000"+(H[i]>>>0).toString(16)).slice(-8);
+  return out;
+}
+
+// --- Challenges (hash only; no plaintext flags in this page) --------------
+var CHALLENGES=[
+  {id:"01-suid-privesc",     name:"SUID binary privesc",   cat:"Privesc", pts:100, h:"a3762678ce244f6ef9f71478d5ef17ed19abe3a5b297117fd734f2df4a122aef"},
+  {id:"02-sudo-misconfig",   name:"Sudo misconfiguration", cat:"Privesc", pts:100, h:"d1f13e8dfa547de597d243114411caa911d3e25a5a0b502cf0e01419ea931a92"},
+  {id:"03-cron-privesc",     name:"Cron privesc",          cat:"Privesc", pts:150, h:"265250b4564b2fde86f10ab53aee5a6cab5b2aceec3be46a71b466245cee1abd"},
+  {id:"04-capabilities",     name:"Capabilities privesc",  cat:"Privesc", pts:150, h:"057cda75c36ebb2cd02b6ab89194f6f0b884b4e5a5980a195381295b149a59e5"},
+  {id:"05-path-hijack",      name:"PATH hijacking",        cat:"Privesc", pts:250, h:"2b65245e84c1a3f4ef31642a676dd136a4151dc22713a0b09e92b38fee592ecf"},
+  {id:"08-writable-passwd",  name:"Writable /etc/passwd",  cat:"Privesc", pts:150, h:"9559e17122d6b1bd8f529ede432867cb960d1901a528015173143348e4bcc1b8"},
+  {id:"09-ld-preload",       name:"LD_PRELOAD via sudo",   cat:"Privesc", pts:150, h:"4b67877c358f475fbfaeb294f1620ae648ee0a6e570b76b94dab7f97c1fa864b"},
+  {id:"06-cmdi",             name:"Command injection",     cat:"Web",     pts:200, h:"d0d0c01c6e626c4f7d8c8f65410c1afa0e4d239bfbba46ad56091573a0233429"},
+  {id:"06-lfi",              name:"Local File Inclusion",  cat:"Web",     pts:150, h:"0d312d2acdbf788a5d821ccf36759d91f00daee19a10562dcce0b3daf2c4d2a0"},
+  {id:"06-sqli",             name:"SQL injection",         cat:"Web",     pts:200, h:"9b629388dc3f9cad0cd9a24d58bc7ca8a36de9b5426c772acdd0644218a4693f"},
+  {id:"06-xss",              name:"Reflected XSS",         cat:"Web",     pts:150, h:"79ac97fd0801658c76cc6738ac07ee65b06bda351e45212f885a4e8b796577f7"},
+  {id:"dirty-pipe",          name:"Dirty Pipe (CVE-2022-0847)", cat:"Kernel CVE", pts:300, h:"8eacbdeb248059aabdc59881b2a8df457325322d080ff63e8fa70a963f079002"}
+];
+
+var KEY="rucr_scoreboard_v1";
+function loadSolved(){ try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};} }
+function saveSolved(s){ try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){} }
+
+function render(){
+  var solved=loadSolved();
+  var board=document.getElementById("board");
+  board.innerHTML="";
+  var cats={}, score=0, max=0, nsolved=0;
+  CHALLENGES.forEach(function(c){
+    max+=c.pts;
+    if(solved[c.id]){score+=c.pts;nsolved++;}
+    (cats[c.cat]=cats[c.cat]||[]).push(c);
+  });
+  Object.keys(cats).forEach(function(cat){
+    var h=document.createElement("h2");h.textContent=cat;board.appendChild(h);
+    cats[cat].forEach(function(c){
+      var done=!!solved[c.id];
+      var d=document.createElement("div");d.className="entry"+(done?" done":"");
+      d.innerHTML='<span class="tick">'+(done?'✅':'⬜')+'</span>'+
+        '<span class="meta"><span class="name">'+c.name+'</span><br>'+
+        '<span class="cat">'+c.cat+'</span></span>'+
+        '<span class="pts">'+c.pts+' pts</span>';
+      board.appendChild(d);
+    });
+  });
+  document.getElementById("scoreNum").textContent=score;
+  document.getElementById("scoreMax").textContent=max;
+  document.getElementById("solvedNum").textContent=nsolved;
+  document.getElementById("solvedMax").textContent=CHALLENGES.length;
+  document.getElementById("barFill").style.width=(max?(score/max*100):0)+"%";
+}
+
+function submitFlag(flag){
+  var msg=document.getElementById("msg");
+  flag=(flag||"").trim();
+  if(!flag){msg.textContent="";return;}
+  var h=sha256(flag);
+  var match=CHALLENGES.filter(function(c){return c.h===h;})[0];
+  if(match){
+    var solved=loadSolved();
+    if(solved[match.id]){msg.style.color="var(--muted)";msg.textContent="Already captured: "+match.name+".";}
+    else{solved[match.id]=true;saveSolved(solved);msg.style.color="var(--ok)";
+         msg.textContent="✅ Correct! +"+match.pts+" — "+match.name;}
+    render();
+  }else{
+    msg.style.color="var(--scarlet)";
+    msg.textContent="❌ Not a valid flag. Flags look like RUCR{...} and are case-sensitive.";
+  }
+}
+
+document.getElementById("flagForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var inp=document.getElementById("flagInput");
+  submitFlag(inp.value); inp.value="";
+});
+document.getElementById("resetBtn").addEventListener("click",function(){
+  if(confirm("Clear your saved progress on this browser?")){saveSolved({});render();
+    document.getElementById("msg").textContent="";}
+});
+render();
+</script>
+</body>
+</html>

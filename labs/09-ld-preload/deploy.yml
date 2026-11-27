@@ -1,0 +1,75 @@
+---
+# TITLE: LD_PRELOAD preserved across sudo (env_keep)
+# ===========================================================================
+# Scenario: sudoers was configured to keep the LD_PRELOAD environment variable
+# across sudo ("Defaults env_keep += LD_PRELOAD") and to allow a user to run a
+# command as root. Because LD_PRELOAD forces the dynamic linker to load an
+# attacker library first, the user can run their own code as root.
+#
+# Skills: dynamic linking, LD_PRELOAD, compiling a shared library.
+# Works on ANY kernel.
+#
+#   sudo ansible-playbook deploy.yml
+# ===========================================================================
+
+- name: "Lab 09 - LD_PRELOAD via sudo env_keep"
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    lab_dir: /opt/lab/09-ld-preload
+    lab_user: student01
+    lab_user_password: "root"
+    flag_text: "RUCR{ld_preload_via_sudo_env}"
+
+  tasks:
+    - name: Ensure gcc is available (students compile a .so)
+      ansible.builtin.apt:
+        name: gcc
+        state: present
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Ensure the lab user exists
+      ansible.builtin.user:
+        name: "{{ lab_user }}"
+        shell: /bin/bash
+        home: "/srv/{{ lab_user }}"
+        create_home: true
+
+    - name: Ensure the lab user has a known password (lab convenience)
+      ansible.builtin.shell: "echo '{{ lab_user }}:{{ lab_user_password }}' | chpasswd"
+      no_log: true
+
+    - name: Ensure the lab directory exists
+      ansible.builtin.file:
+        path: "{{ lab_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Plant the root-only flag
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/flag.txt"
+        content: "{{ flag_text }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Configure sudo to keep LD_PRELOAD and allow a command (the weakness)
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/91-rucr-ldpreload
+        content: |
+          Defaults env_keep += "LD_PRELOAD"
+          {{ lab_user }} ALL=(root) NOPASSWD: /usr/bin/id
+        owner: root
+        group: root
+        mode: "0440"
+        validate: "visudo -cf %s"
+
+    - name: Explain the objective on screen
+      ansible.builtin.debug:
+        msg: >-
+          Lab 09 deployed. As {{ lab_user }}, `sudo -l` shows LD_PRELOAD is kept
+          and you may run /usr/bin/id as root. Compile a malicious shared library
+          and preload it to get a root shell, then read {{ lab_dir }}/flag.txt.

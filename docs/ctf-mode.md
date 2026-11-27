@@ -15,12 +15,17 @@ scale with difficulty.
 | [03 — Cron job](../labs/03-cron-privesc/guide.md) | Privesc | ⭐⭐ | 150 |
 | [04 — Capabilities](../labs/04-capabilities-privesc/guide.md) | Privesc | ⭐⭐ | 150 |
 | [05 — PATH hijack](../labs/05-path-hijack/guide.md) | Privesc | ⭐⭐⭐ | 250 |
+| [08 — Writable /etc/passwd](../labs/08-writable-passwd/guide.md) | Privesc | ⭐⭐ | 150 |
+| [09 — LD_PRELOAD via sudo](../labs/09-ld-preload/guide.md) | Privesc | ⭐⭐⭐ | 150 |
 | [06a — Command injection](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐⭐ | 200 |
 | [06b — Local File Inclusion](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐ | 150 |
 | [06c — SQL injection](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐⭐ | 200 |
 | [06d — Reflected XSS](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐ | 150 |
 | [Dirty Pipe](bare-metal-lab.md) | Kernel CVE | ⭐⭐⭐ | 300 |
-| **Total** | | | **1750** |
+| **Total** | | | **2050** |
+
+Lab 07 (blue team) has no capture flag — score it under
+[detection scoring](#scoring-detection-blue-team) below.
 
 ## Rules of engagement
 
@@ -41,6 +46,11 @@ cd labs
 
 `check_flags.sh` stores only SHA-256 hashes of the flags, so reading the script
 does not reveal them.
+
+Prefer a GUI? Open [`labs/scoreboard/index.html`](../labs/scoreboard/index.html)
+in a browser: paste flags, watch your score and progress bar fill in, and have
+it all saved locally. It hashes entirely in-browser, so it works offline and
+stores no answers in the page.
 
 ## Setup for organizers
 

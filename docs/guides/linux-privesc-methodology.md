@@ -119,6 +119,8 @@ output.
 | Writable root cron script | [Lab 03](../../labs/03-cron-privesc/guide.md) |
 | `cap_setuid` on an interpreter | [Lab 04](../../labs/04-capabilities-privesc/guide.md) |
 | Relative command in a SUID program | [Lab 05](../../labs/05-path-hijack/guide.md) |
+| Writable `/etc/passwd` | [Lab 08](../../labs/08-writable-passwd/guide.md) |
+| `LD_PRELOAD` kept across sudo | [Lab 09](../../labs/09-ld-preload/guide.md) |
 | Old kernel | [Dirty Pipe lab](../bare-metal-lab.md) |
 
 Then flip to defense: [detection & logging](detection-and-logging.md).

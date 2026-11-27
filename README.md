@@ -47,7 +47,10 @@ Linux VM. Each has a guide, a solution, and a flag.
 | 03 | [Cron privesc](labs/03-cron-privesc/guide.md) | world-writable root cron job | ⭐⭐ |
 | 04 | [Capabilities privesc](labs/04-capabilities-privesc/guide.md) | `cap_setuid` on an interpreter | ⭐⭐ |
 | 05 | [PATH hijacking](labs/05-path-hijack/guide.md) | relative command + `$PATH` | ⭐⭐⭐ |
-| 06 | [Web exploitation (VulnBox)](labs/06-web-exploitation/guide.md) | command injection + LFI | ⭐⭐⭐ |
+| 06 | [Web exploitation (VulnBox)](labs/06-web-exploitation/guide.md) | cmd injection, LFI, SQLi, XSS | ⭐⭐⭐ |
+| 07 | [Detection / blue team](labs/07-detection-blueteam/guide.md) | auditd — *detect* the attacks | ⭐⭐⭐ |
+| 08 | [Writable /etc/passwd](labs/08-writable-passwd/guide.md) | add a UID-0 account | ⭐⭐ |
+| 09 | [LD_PRELOAD via sudo](labs/09-ld-preload/guide.md) | `env_keep` + shared library | ⭐⭐⭐ |
 | — | [Dirty Pipe](docs/bare-metal-lab.md) | CVE-2022-0847 kernel exploit | ⭐⭐⭐ |
 
 Deploy and manage them with the launcher, and self-check flags:
@@ -56,10 +59,14 @@ Deploy and manage them with the launcher, and self-check flags:
 cd labs
 ./lab_launcher.sh deploy all     # or: deploy 01
 ./check_flags.sh 'RUCR{...}'     # validate a captured flag
+./tools/enumerate.sh             # run the privesc enumeration checklist
 ```
 
-See the [lab catalog](labs/README.md) for the full workflow, and
-[CTF mode](docs/ctf-mode.md) to run it as a competition.
+See the [lab catalog](labs/README.md) for the full workflow. Track flags on the
+[scoreboard](labs/scoreboard/index.html), record your work in the
+[student workbook](docs/workbook.md), run it as a competition with
+[CTF mode](docs/ctf-mode.md), or spin up just the web lab with
+[Docker](labs/06-web-exploitation/docker/README.md).
 
 ## Choose your track
 
@@ -84,6 +91,7 @@ See the [lab catalog](labs/README.md) for the full workflow, and
 │   ├── aws-deployment.md             <- cloud track: deploy, access, tear down
 │   ├── instructor-guide.md           <- learning outcomes, flags, running a session
 │   ├── ctf-mode.md                   <- run the range as a capture-the-flag event
+│   ├── workbook.md                   <- printable student worksheet
 │   ├── troubleshooting.md            <- common errors for both tracks
 │   └── guides/                       <- instructional guides
 │       ├── 00-getting-started.md         <- absolute-beginner primer
@@ -97,8 +105,12 @@ See the [lab catalog](labs/README.md) for the full workflow, and
 │   ├── lab_launcher.sh               <- deploy / list / reset labs
 │   ├── check_flags.sh                <- self-service flag validator
 │   ├── reset_labs.sh                 <- remove lab artifacts
+│   ├── tools/enumerate.sh            <- privesc enumeration checklist script
+│   ├── scoreboard/index.html         <- self-contained CTF scoreboard
 │   ├── 01-suid-privesc/ … 05-path-hijack/   <- privesc labs (deploy.yml + guide + solution)
-│   └── 06-web-exploitation/          <- vulnerable web app + guide + solution
+│   ├── 06-web-exploitation/          <- vulnerable web app (+ tools/, docker/)
+│   ├── 07-detection-blueteam/        <- auditd detection lab (defensive)
+│   └── 08-writable-passwd/, 09-ld-preload/  <- more privesc labs
 │
 ├── Bare Metal Setup - Rutgers Cyber Range/
 │   ├── main_debian.yml               <- provision target (Debian/Ubuntu)

@@ -65,6 +65,19 @@ sudo ausearch -k setuid_root -i | tail
 - **Detect:** `auditd` `execve` showing a privileged process running a program
   from an unusual path.
 
+### Lab 08 — writable /etc/passwd
+- **Signal:** a new UID-0 account appears; `/etc/passwd` is written by a
+  non-admin.
+- **Detect:** `auditd -w /etc/passwd -p wa`; alert on more than one UID-0 account
+  (`awk -F: '$3==0' /etc/passwd`); file-integrity monitoring.
+
+### Lab 09 — LD_PRELOAD via sudo
+- **Signal:** a `sudo` invocation carrying `LD_PRELOAD`; a sudo'd command spawns
+  an unexpected shell.
+- **Detect:** `/var/log/auth.log` logs the sudo command and environment; alert on
+  sudo events where `LD_PRELOAD`/`LD_*` is set; `auditd` `execve` showing the
+  sudo'd binary spawning `/bin/bash`.
+
 ### Lab 06 — web exploitation
 - **Signal:** web requests with shell metacharacters or traversal sequences.
 - **Detect:** grep the access log:

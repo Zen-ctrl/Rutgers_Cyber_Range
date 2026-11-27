@@ -1,0 +1,50 @@
+---
+# TITLE: World-writable /etc/passwd
+# ===========================================================================
+# Scenario: a botched permission change left /etc/passwd writable by everyone.
+# Anyone who can edit /etc/passwd can add a new root-equivalent account.
+#
+# Skills: understanding /etc/passwd format, password hashing, account creation.
+# Works on ANY kernel.
+#
+#   sudo ansible-playbook deploy.yml
+# ===========================================================================
+
+- name: "Lab 08 - World-writable /etc/passwd"
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    lab_dir: /opt/lab/08-writable-passwd
+    flag_text: "RUCR{writable_etc_passwd_add_root}"
+
+  tasks:
+    - name: Ensure the lab directory exists
+      ansible.builtin.file:
+        path: "{{ lab_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Plant the root-only flag
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/flag.txt"
+        content: "{{ flag_text }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Make /etc/passwd world-writable (the intentional weakness)
+      ansible.builtin.file:
+        path: /etc/passwd
+        owner: root
+        group: root
+        mode: "0646"
+
+    - name: Explain the objective on screen
+      ansible.builtin.debug:
+        msg: >-
+          Lab 08 deployed. /etc/passwd is world-writable. Add a root-equivalent
+          account (uid 0) with a password you control, switch to it, and read
+          {{ lab_dir }}/flag.txt. Reset restores /etc/passwd to 0644.

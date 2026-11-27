@@ -1,0 +1,57 @@
+---
+# TITLE: Blue-team detection lab (auditd) - catch the other labs
+# ===========================================================================
+# This is the DEFENSIVE lab. It installs auditd and a detection ruleset, then
+# you run the offensive labs and hunt for the evidence they leave behind. There
+# is no capture flag here - the deliverables are your detections and timeline
+# (see guide.md and the instructor guide).
+#
+#   sudo ansible-playbook deploy.yml
+# ===========================================================================
+
+- name: "Lab 07 - Detection (blue team)"
+  hosts: localhost
+  connection: local
+  become: true
+
+  tasks:
+    - name: Install auditd
+      ansible.builtin.apt:
+        name:
+          - auditd
+          - audispd-plugins
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Install the RUCR detection ruleset
+      ansible.builtin.copy:
+        src: audit.rules
+        dest: /etc/audit/rules.d/rucr.rules
+        owner: root
+        group: root
+        mode: "0640"
+
+    - name: Ensure auditd is running and enabled
+      ansible.builtin.service:
+        name: auditd
+        state: started
+        enabled: true
+
+    - name: Load the rules
+      ansible.builtin.command: augenrules --load
+      changed_when: true
+
+    - name: Show loaded rules count
+      ansible.builtin.command: auditctl -l
+      register: rules_out
+      changed_when: false
+
+    - name: Explain the objective on screen
+      ansible.builtin.debug:
+        msg: >-
+          Lab 07 deployed. {{ rules_out.stdout_lines | length }} audit rules
+          loaded. Now run the offensive labs (01-09) and hunt the events with
+          `ausearch -k rucr_setuid_root -i`, `ausearch -k rucr_passwd -i`, etc.
+          See guide.md.
