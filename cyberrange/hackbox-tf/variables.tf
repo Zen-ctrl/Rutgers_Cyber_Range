@@ -52,6 +52,12 @@ variable "private_availability_zones" {
   default = null
 }
 
+variable "admin_cidr" {
+  description = "CIDR allowed to reach SSH (port 22) on the range host. SECURITY: set this to your own IP (e.g. 203.0.113.5/32), not 0.0.0.0/0. The range host is intentionally vulnerable; exposing SSH to the whole internet will get it compromised."
+  type = string
+  default = "0.0.0.0/0"
+}
+
 variable "ec2-ami" {
   description = "AMI ID of Instance"
   type = string

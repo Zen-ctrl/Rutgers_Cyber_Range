@@ -1,0 +1,56 @@
+# ---------------------------------------------------------------------------
+# Rutgers Scarlet Castle Cyber Range - ignore rules
+#
+# The goal of this file is to keep secrets and machine-generated artifacts OUT
+# of version control. A cyber range is still real infrastructure: leaking a
+# Terraform state file or an SSH key is a genuine security incident, not just
+# untidy history. See SECURITY.md for why.
+# ---------------------------------------------------------------------------
+
+# --- Terraform -------------------------------------------------------------
+# State files can contain plaintext secrets (private keys, passwords, tokens).
+# They are environment-specific and must never be committed.
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Local Terraform working directories and plan output.
+**/.terraform/*
+.terraform.lock.hcl
+*.tfplan
+crash.log
+crash.*.log
+
+# Variable files that may hold secrets. "var.auto.tfvars" in this repo holds
+# only non-secret lab configuration and is intentionally tracked (see the
+# negation below); any *.tfvars you create for real credentials stays ignored.
+*.tfvars
+!var.auto.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# --- Keys and certificates -------------------------------------------------
+# Terraform writes the generated instance key to <project>-<env>-key.pem.
+*.pem
+*.key
+*_rsa
+*_ed25519
+id_rsa*
+id_ed25519*
+*.ppk
+
+# --- Generated archives ----------------------------------------------------
+# These zips are rebuilt by Terraform's archive_file data sources on every run.
+web.zip
+ansible_scripts.zip
+
+# --- Editor / OS noise -----------------------------------------------------
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/

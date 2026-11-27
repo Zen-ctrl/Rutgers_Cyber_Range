@@ -42,14 +42,16 @@ module "sg_ec2-rules" {
       cidr_blocks      = ["0.0.0.0/0"]
       ipv6_cidr_blocks = ["::/0"]
     }
+    # SSH ingress is restricted to var.admin_cidr. Keep this as narrow as
+    # possible (ideally your own /32) since the host is intentionally
+    # vulnerable. See variables.tf and var.auto.tfvars.
     rule03 ={
       type             = "ingress"
-      description      = "ssh"
+      description      = "ssh (restricted to admin_cidr)"
       from_port        = 22
       to_port          = 22
       protocol         = "tcp"
-      cidr_blocks      = ["0.0.0.0/0"]
-      ipv6_cidr_blocks = ["::/0"]
+      cidr_blocks      = [var.admin_cidr]
     }
     rule04 ={
       type             = "egress"

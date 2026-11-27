@@ -1,61 +1,100 @@
 ---
-- hosts: localhost
-  become: yes
+# ===========================================================================
+# Rutgers Scarlet Castle Cyber Range - Target provisioning (RHEL / Fedora)
+# ===========================================================================
+#
+# This is the Red Hat-family counterpart to main_debian.yml. It provisions the
+# same lab target (web server, lab users, root-only flag) on a yum/dnf system.
+#
+# Dirty Pipe (CVE-2022-0847) requires a Linux kernel >= 5.8. Older Fedora/RHEL
+# releases ship a pre-5.8 kernel, so this playbook also downloads kernel source
+# that can be built to put the box in a vulnerable state. After the playbook
+# finishes, run ./kernel_change_4.8.sh to build and boot that kernel, then
+# reboot. (On a distro that already runs a 5.8-5.16 kernel you can skip that.)
+#
+# HOW TO RUN
+#   cd "Bare Metal Setup - Rutgers Cyber Range"
+#   ansible-playbook -i inventory.txt main_redhat.yml
+#
+# IMPORTANT: this host is intentionally vulnerable. Keep it on an isolated
+# network. See SECURITY.md in the repository root.
+# ===========================================================================
+
+- name: Rutgers Cyber Range - provision RHEL/Fedora target
+  hosts: localhost
+  connection: local
+  become: true
+
+  vars:
+    lab_users: "{{ lookup('file', 'users.txt').splitlines() | reject('equalto', '') | list }}"
+    lab_user_password: "root"
+    flag_path: "/var/www/restricted.txt"
+    flag_text: "RUCR{dirty_pipe_root_flag}"
+    kernel_tarball: "linux-4.8.tar.xz"
+    kernel_source_url: "https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-4.8.tar.xz"
 
   tasks:
 
-  - name: Install dependencies
-    yum:
-      name:
-        - wget
-        - make
-        - gcc
+    # --- Package setup -----------------------------------------------------
+    - name: Install the build toolchain used to compile the exploit
+      ansible.builtin.yum:
+        name:
+          - wget
+          - make
+          - gcc
+        state: present
 
-      state: present
-  - name: "Install httpd and php packages"
-    package:
-       name:
-         - "httpd"
-         - "php"
-       state: present
+    - name: Install the Apache (httpd) web server and PHP
+      ansible.builtin.package:
+        name:
+          - httpd
+          - php
+        state: present
 
+    - name: Ensure Apache (httpd) is running and starts on boot
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
 
-  - name: "Start httpd services"
-    service:
-       name: httpd
-       state: started
-  - name: create group
-    group:
-      name: usersgroup
-      state: present
-  
-      
-  - name: Create users
-    user: name="{{item}}" shell=/bin/bash home="/srv/{{item}}" groups=usersgroup generate_ssh_key=yes ssh_key_bits=2048
-    loop:  "{{ lookup('file', 'users.txt', wantList=True) }}"
-  - name: Set password to users
-    shell: echo "{{item}}:root" | sudo chpasswd
-    no_log: True
-    loop:  "{{ lookup('file', 'users.txt', wantList=True) }}"
-  - name: Check if file exists
-    stat:
-      path: linux-4.8.tar.xz
-    register: file_stat
+    # --- Lab user accounts -------------------------------------------------
+    - name: Create the shared lab group
+      ansible.builtin.group:
+        name: usersgroup
+        state: present
 
-  - name: Download kernel source code
-    command:  wget https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-4.8.tar.xz
-    when: file_stat.stat.exists == False
-    become: true
+    - name: Create the low-privilege lab accounts
+      ansible.builtin.user:
+        name: "{{ item }}"
+        shell: /bin/bash
+        home: "/srv/{{ item }}"
+        groups: usersgroup
+        generate_ssh_key: true
+        ssh_key_bits: 2048
+      loop: "{{ lab_users }}"
 
-  - name: Create restricted file
-    lineinfile:
-      path: /var/www/restricted.txt
-      line: "flag captured"
-      create: true
+    - name: Set the starter password on each lab account
+      ansible.builtin.shell: "echo '{{ item }}:{{ lab_user_password }}' | chpasswd"
+      no_log: true
+      loop: "{{ lab_users }}"
 
-  - name: Set ownership and permissions of restricted file
-    file:
-      path: /var/www/restricted.txt
-      owner: root
-      group: root
-      mode: 0640
+    # --- Optional: kernel source for making the box vulnerable -------------
+    - name: Check whether the kernel source tarball is already present
+      ansible.builtin.stat:
+        path: "{{ kernel_tarball }}"
+      register: kernel_src
+
+    - name: Download the kernel source tarball (only if missing)
+      ansible.builtin.get_url:
+        url: "{{ kernel_source_url }}"
+        dest: "{{ kernel_tarball }}"
+      when: not kernel_src.stat.exists
+
+    # --- Root-only flag ----------------------------------------------------
+    - name: Create the root-only flag file
+      ansible.builtin.copy:
+        dest: "{{ flag_path }}"
+        content: "{{ flag_text }}\n"
+        owner: root
+        group: root
+        mode: "0640"

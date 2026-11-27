@@ -1,11 +1,61 @@
 ---
-- name: Rutgers Cyber Range Setup
+# ===========================================================================
+# Rutgers Scarlet Castle Cyber Range - Target provisioning (Debian / Ubuntu)
+# ===========================================================================
+#
+# WHAT THIS DOES
+#   Turns a fresh Debian-family host (the lab uses Ubuntu 20.04) into the
+#   "target" for the Dirty Pipe (CVE-2022-0847) privilege-escalation lab:
+#     * installs a build toolchain so students can compile the exploit,
+#     * stands up an Apache + PHP web server for reconnaissance practice,
+#     * opens the web ports,
+#     * creates several low-privilege user accounts to log in as, and
+#     * drops a root-only "flag" file that can only be read AFTER a
+#       successful privilege escalation.
+#
+# WHY RUN IT LOCALLY
+#   Every task targets `localhost` with `become: true`, so you run it ON the
+#   target VM itself. There is no separate control node to configure.
+#
+# HOW TO RUN
+#   cd "Bare Metal Setup - Rutgers Cyber Range"
+#   ansible-playbook -i inventory.txt main_debian.yml
+#
+# IMPORTANT: this host is intentionally vulnerable. Keep it on an isolated
+# network. See SECURITY.md in the repository root.
+# ===========================================================================
+
+- name: Rutgers Cyber Range - provision Debian/Ubuntu target
   hosts: localhost
+  connection: local
   become: true
+
+  vars:
+    # Low-privilege accounts the student will log in as before escalating.
+    # The list lives in users.txt (one username per line) so it is easy to
+    # edit without touching the playbook.
+    lab_users: "{{ lookup('file', 'users.txt').splitlines() | reject('equalto', '') | list }}"
+    # Shared starter password for every lab account. Change this for your
+    # cohort; it is deliberately weak because the whole box is disposable.
+    lab_user_password: "root"
+    # The prize: readable only by root, so it proves a successful escalation.
+    flag_path: "/var/www/restricted.txt"
+    flag_text: "RUCR{dirty_pipe_root_flag}"
 
   tasks:
 
-    - name: Install dependencies
+    # --- Package setup -----------------------------------------------------
+    - name: Refresh the APT package index
+      # cache_valid_time avoids re-downloading indexes that are under an hour
+      # old, which keeps repeated runs fast and idempotent.
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install the build toolchain used to compile the exploit
+      # wget  -> fetch the exploit source
+      # make  -> drive the exploit's compile.sh
+      # gcc   -> compile the C exploit
       ansible.builtin.apt:
         name:
           - wget
@@ -13,64 +63,80 @@
           - gcc
         state: present
 
-    - name: "Install apache2 and PHP packages"
-      package:
+    - name: Install the Apache web server and PHP
+      # Gives students a running service to find during recon and a docroot
+      # (/var/www/html) to explore. PHP is included so the web tier matches
+      # what the recon exercises describe.
+      ansible.builtin.apt:
         name:
-          - "apache2"
+          - apache2
+          - php
+          - libapache2-mod-php
         state: present
 
-    - name: "Open port 80 for apache2"
+    # --- Firewall ----------------------------------------------------------
+    # These rules let web traffic reach Apache. iptables rules set this way are
+    # NOT persisted across reboots on their own; see the note after this task
+    # if you need them to survive a restart.
+    - name: Allow inbound HTTP (port 80)
       ansible.builtin.iptables:
         chain: INPUT
         ctstate: NEW
         protocol: tcp
         destination_port: 80
         jump: ACCEPT
-      become: true
 
-    - name: "Open port 443 for https traffic"
+    - name: Allow inbound HTTPS (port 443)
       ansible.builtin.iptables:
         chain: INPUT
         ctstate: NEW
         protocol: tcp
         destination_port: 443
         jump: ACCEPT
-      become: true
 
-    - name: "Start apache2 services"
-      service:
+    # To persist the rules above across reboots, install `iptables-persistent`
+    # and run `netfilter-persistent save`. It is left manual here so the lab's
+    # firewall state is explicit and easy to reason about.
+
+    - name: Ensure Apache is running and starts on boot
+      ansible.builtin.service:
         name: apache2
         state: started
+        enabled: true
 
-    - name: Create group
-      group:
+    # --- Lab user accounts -------------------------------------------------
+    - name: Create the shared lab group
+      ansible.builtin.group:
         name: usersgroup
         state: present
 
-    - name: Create users
-      user:
+    - name: Create the low-privilege lab accounts
+      # Each account gets a home under /srv, membership in usersgroup, and its
+      # own SSH key pair so students can practice key-based login.
+      ansible.builtin.user:
         name: "{{ item }}"
         shell: /bin/bash
         home: "/srv/{{ item }}"
         groups: usersgroup
-        generate_ssh_key: yes
+        generate_ssh_key: true
         ssh_key_bits: 2048
-      loop: "{{ lookup('file', 'users.txt', wantList=True) }}"
+      loop: "{{ lab_users }}"
 
-    - name: Set password to users
-      shell: echo "{{ item }}:root" | sudo chpasswd
-      no_log: True
-      loop: "{{ lookup('file', 'users.txt', wantList=True) }}"
+    - name: Set the starter password on each lab account
+      # no_log hides the password from Ansible's output. chpasswd reads
+      # "user:password" pairs on stdin.
+      ansible.builtin.shell: "echo '{{ item }}:{{ lab_user_password }}' | chpasswd"
+      no_log: true
+      loop: "{{ lab_users }}"
 
-    - name: Create restricted file
-      lineinfile:
-        path: /var/www/restricted.txt
-        line: "flag captured"
-        create: true
-
-    - name: Set ownership and permissions of restricted file
-      file:
-        path: /var/www/restricted.txt
+    # --- Root-only flag ----------------------------------------------------
+    - name: Create the root-only flag file
+      # This is the objective. Note the mode and ownership below: an
+      # unprivileged user cannot read it. Capturing it proves the student
+      # reached root (e.g. via the Dirty Pipe exploit).
+      ansible.builtin.copy:
+        dest: "{{ flag_path }}"
+        content: "{{ flag_text }}\n"
         owner: root
         group: root
-        mode: 0640
+        mode: "0640"

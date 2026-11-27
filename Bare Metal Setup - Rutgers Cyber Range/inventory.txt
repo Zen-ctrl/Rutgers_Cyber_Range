@@ -1,1 +1,16 @@
-[myhosts]
+# Ansible inventory for the bare-metal cyber range target.
+#
+# Both playbooks provision the machine they run on (hosts: localhost), so the
+# only entry needed is the local connection. Run from this directory with:
+#
+#   ansible-playbook -i inventory.txt main_debian.yml      # Debian/Ubuntu
+#   ansible-playbook -i inventory.txt main_redhat.yml      # RHEL/Fedora
+#
+# If you later split the range into a separate control node and target(s),
+# add the targets under [targets] with their IPs/SSH details.
+
+[local]
+localhost ansible_connection=local
+
+[targets]
+# example-target ansible_host=10.0.0.10 ansible_user=exploit
