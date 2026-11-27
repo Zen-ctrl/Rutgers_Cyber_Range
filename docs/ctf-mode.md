@@ -17,8 +17,10 @@ scale with difficulty.
 | [05 — PATH hijack](../labs/05-path-hijack/guide.md) | Privesc | ⭐⭐⭐ | 250 |
 | [06a — Command injection](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐⭐ | 200 |
 | [06b — Local File Inclusion](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐ | 150 |
+| [06c — SQL injection](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐⭐ | 200 |
+| [06d — Reflected XSS](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐ | 150 |
 | [Dirty Pipe](bare-metal-lab.md) | Kernel CVE | ⭐⭐⭐ | 300 |
-| **Total** | | | **1400** |
+| **Total** | | | **1750** |
 
 ## Rules of engagement
 

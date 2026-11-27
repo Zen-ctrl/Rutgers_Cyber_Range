@@ -59,6 +59,10 @@ ec2-instance_type = "t3a.small"
 ec2-volume_size   = 40
 ```
 
+```hcl
+deploy_labs       = false          # set true to auto-install privesc labs 01-05
+```
+
 **Before you apply, do two things:**
 
 1. **Lock down SSH.** Set `admin_cidr` to your own public IP as a `/32`:
@@ -110,6 +114,22 @@ Browse the web page at `http://<elastic-ip>/`.
   created by Ansible (`cat /etc/passwd`, `getent group usersgroup`).
 - **Log analysis in CloudWatch:** open the `hackerbox-live-logs` group in the
   CloudWatch console and correlate your own SSH logins with `auth.log`.
+
+### Optional: auto-deploy the privesc labs
+
+Set `deploy_labs = true` in `var.auto.tfvars` and `terraform apply`. Terraform
+will install the five **kernel-independent** privilege-escalation labs
+(`labs/01`–`05`) on the instance after setup — perfect for the cloud box, whose
+patched kernel rules out Dirty Pipe. (The web lab, `06`, is skipped here because
+it installs Apache, which would clash with this stack's Nginx on port 80.)
+
+Then log in and attack as an unprivileged user (e.g. via SSM or SSH, then `su`
+to a non-root account), using the
+[privesc methodology](guides/linux-privesc-methodology.md). To re-provision after
+editing a lab: `terraform taint 'null_resource.deploy_labs[0]' && terraform apply`.
+
+> ⚠️ This intentionally weakens the host. Only enable it on an isolated training
+> account with `admin_cidr` locked to your own IP.
 
 ### Optional: make the cloud host Dirty-Pipe-vulnerable
 

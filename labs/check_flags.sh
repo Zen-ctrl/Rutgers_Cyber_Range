@@ -28,6 +28,8 @@ FLAGS=(
   "05-path-hijack|2b65245e84c1a3f4ef31642a676dd136a4151dc22713a0b09e92b38fee592ecf"
   "06-web-exploitation (command injection)|d0d0c01c6e626c4f7d8c8f65410c1afa0e4d239bfbba46ad56091573a0233429"
   "06-web-exploitation (local file inclusion)|0d312d2acdbf788a5d821ccf36759d91f00daee19a10562dcce0b3daf2c4d2a0"
+  "06-web-exploitation (SQL injection)|9b629388dc3f9cad0cd9a24d58bc7ca8a36de9b5426c772acdd0644218a4693f"
+  "06-web-exploitation (reflected XSS)|79ac97fd0801658c76cc6738ac07ee65b06bda351e45212f885a4e8b796577f7"
   "dirty-pipe (bare-metal lab)|8eacbdeb248059aabdc59881b2a8df457325322d080ff63e8fa70a963f079002"
 )
 

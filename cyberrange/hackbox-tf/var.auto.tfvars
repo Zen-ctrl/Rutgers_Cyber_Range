@@ -16,6 +16,12 @@ public_availability_zones   = [ "us-east-1a", "us-east-1b"]
 # the entire internet. Find your IP with: curl -s https://checkip.amazonaws.com
 admin_cidr        = "0.0.0.0/0"
 
+# Labs
+# Set true to auto-deploy the kernel-independent privesc labs (01-05) onto the
+# instance. Leave false unless this is an isolated training account with
+# admin_cidr locked to your own IP.
+deploy_labs       = false
+
 # EC2
 # NOTE: AMI IDs are region-specific. This ID is for us-east-1. If you change
 # main_region, update this to a matching Ubuntu AMI for that region.

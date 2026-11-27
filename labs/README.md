@@ -54,6 +54,16 @@ cd labs
 ./check_flags.sh --progress
 ```
 
+## Helper tools
+
+- **`tools/enumerate.sh`** — a small, readable local-enumeration script that runs
+  the [privesc methodology](../docs/guides/linux-privesc-methodology.md) checklist
+  (SUID, sudo, cron, capabilities, PATH, writable files) and prints what it
+  finds. Run it as the unprivileged user you're escalating from.
+- **`06-web-exploitation/tools/revshell.sh`** — starts a listener and prints
+  reverse-shell payloads to turn the web command-injection into an interactive
+  shell (isolated lab use only).
+
 ## The labs
 
 | # | Lab | Technique | Difficulty | Kernel-dependent? |

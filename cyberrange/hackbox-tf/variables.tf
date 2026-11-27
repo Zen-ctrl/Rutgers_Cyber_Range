@@ -58,6 +58,12 @@ variable "admin_cidr" {
   default = "0.0.0.0/0"
 }
 
+variable "deploy_labs" {
+  description = "When true, provision the kernel-independent privilege-escalation labs (labs/01..05) onto the instance after setup. SECURITY: this intentionally weakens the host — only enable it on an isolated training account with admin_cidr locked to your own IP."
+  type = bool
+  default = false
+}
+
 variable "ec2-ami" {
   description = "AMI ID of Instance"
   type = string
