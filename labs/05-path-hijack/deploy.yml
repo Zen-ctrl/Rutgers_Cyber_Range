@@ -1,0 +1,81 @@
+---
+# TITLE: PATH hijacking a setuid program that calls a command by relative name
+# ===========================================================================
+# Scenario: a small setuid-root helper calls another program ("id") WITHOUT a
+# full path. Because it trusts $PATH, an attacker can put a malicious "id"
+# earlier in PATH and have it run as root.
+#
+# Skills: reasoning about $PATH, how system() resolves commands, SUID + env.
+# Works on ANY kernel.
+#
+#   sudo ansible-playbook deploy.yml
+# ===========================================================================
+
+- name: "Lab 05 - PATH hijacking"
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    lab_dir: /opt/lab/05-path-hijack
+    flag_text: "RUCR{relative_path_hijack_via_system}"
+
+  tasks:
+    - name: Ensure gcc is available to build the helper
+      ansible.builtin.apt:
+        name: gcc
+        state: present
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Ensure the lab directory exists
+      ansible.builtin.file:
+        path: "{{ lab_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Plant the root-only flag
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/flag.txt"
+        content: "{{ flag_text }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Write the vulnerable helper source
+      # It elevates to root (setuid(0)) and then runs "id" by RELATIVE name,
+      # so whichever "id" is first in $PATH executes as root.
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/statuscheck.c"
+        content: |
+          #include <stdlib.h>
+          #include <unistd.h>
+
+          int main(void) {
+              setuid(0);
+              setgid(0);
+              /* BUG: relative command name trusts $PATH */
+              system("id");
+              return 0;
+          }
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Compile the helper
+      ansible.builtin.command: "gcc {{ lab_dir }}/statuscheck.c -o {{ lab_dir }}/statuscheck"
+      changed_when: true
+
+    - name: Make the helper setuid-root (the intentional weakness)
+      ansible.builtin.file:
+        path: "{{ lab_dir }}/statuscheck"
+        owner: root
+        group: root
+        mode: "04755"
+
+    - name: Explain the objective on screen
+      ansible.builtin.debug:
+        msg: >-
+          Lab 05 deployed. {{ lab_dir }}/statuscheck is setuid-root and runs
+          'id' by relative name. Hijack $PATH so your own 'id' runs as root,
+          then read {{ lab_dir }}/flag.txt.

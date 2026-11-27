@@ -1,0 +1,68 @@
+---
+# TITLE: Dangerous Linux capability (cap_setuid) on an interpreter
+# ===========================================================================
+# Scenario: instead of making a binary fully setuid-root, someone used "finer
+# grained" Linux capabilities and granted cap_setuid to a copy of Python. But
+# an interpreter with cap_setuid can simply call setuid(0) and become root.
+#
+# Skills: enumerating file capabilities (getcap), understanding capabilities.
+# Works on ANY kernel.
+#
+#   sudo ansible-playbook deploy.yml
+# ===========================================================================
+
+- name: "Lab 04 - Capabilities privilege escalation"
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    lab_dir: /opt/lab/04-capabilities-privesc
+    flag_text: "RUCR{cap_setuid_python_is_dangerous}"
+
+  tasks:
+    - name: Ensure setcap/getcap are available
+      ansible.builtin.apt:
+        name: libcap2-bin
+        state: present
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Ensure the lab directory exists
+      ansible.builtin.file:
+        path: "{{ lab_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Plant the root-only flag
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/flag.txt"
+        content: "{{ flag_text }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Find the real python3 binary (resolve symlinks)
+      ansible.builtin.command: readlink -f /usr/bin/python3
+      register: py3
+      changed_when: false
+
+    - name: Copy python3 into the lab directory
+      ansible.builtin.copy:
+        src: "{{ py3.stdout }}"
+        dest: "{{ lab_dir }}/python3"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Grant cap_setuid to the copied interpreter (the intentional weakness)
+      ansible.builtin.command: "setcap cap_setuid+ep {{ lab_dir }}/python3"
+      changed_when: true
+
+    - name: Explain the objective on screen
+      ansible.builtin.debug:
+        msg: >-
+          Lab 04 deployed. Enumerate file capabilities (getcap -r / 2>/dev/null),
+          find the interpreter with cap_setuid, use it to become root, and read
+          {{ lab_dir }}/flag.txt.

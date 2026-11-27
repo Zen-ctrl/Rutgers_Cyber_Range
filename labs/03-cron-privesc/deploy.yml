@@ -1,0 +1,64 @@
+---
+# TITLE: Cron job running a world-writable script as root
+# ===========================================================================
+# Scenario: a scheduled "backup" job runs every minute as root and executes a
+# script that any user can edit. Whatever you put in that script runs as root.
+#
+# Skills: inspecting cron, spotting weak file permissions, patience.
+# Works on ANY kernel.
+#
+#   sudo ansible-playbook deploy.yml
+# ===========================================================================
+
+- name: "Lab 03 - Cron privilege escalation"
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    lab_dir: /opt/lab/03-cron-privesc
+    flag_text: "RUCR{world_writable_cron_runs_as_root}"
+
+  tasks:
+    - name: Ensure the lab directory exists
+      ansible.builtin.file:
+        path: "{{ lab_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Plant the root-only flag
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/flag.txt"
+        content: "{{ flag_text }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Create the "backup" script (the intentional weakness - world-writable)
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/backup.sh"
+        content: |
+          #!/bin/bash
+          # Pretend backup job. Runs as root via /etc/cron.d/rucr-lab-backup.
+          echo "[$(date)] backup ran" >> {{ lab_dir }}/backup.log
+        owner: root
+        group: root
+        mode: "0777"
+
+    - name: Schedule the script to run every minute as root
+      ansible.builtin.copy:
+        dest: /etc/cron.d/rucr-lab-backup
+        content: |
+          # RUCR lab 03 - runs the backup script every minute as root
+          * * * * * root {{ lab_dir }}/backup.sh
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Explain the objective on screen
+      ansible.builtin.debug:
+        msg: >-
+          Lab 03 deployed. Inspect /etc/cron.d, notice the root job runs a
+          world-writable script, modify it to escalate, wait up to 60s, then
+          read {{ lab_dir }}/flag.txt.

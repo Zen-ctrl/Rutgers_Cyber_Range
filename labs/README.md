@@ -1,0 +1,82 @@
+# Scarlet Castle Cyber Range — Lab Catalog
+
+A set of self-contained, hands-on labs. Most are **kernel-independent**, so they
+work on any Linux VM (unlike the Dirty Pipe exercise, which needs a specific
+kernel). Each lab plants a **flag** you can only capture by completing it, and a
+self-check script tells you if you got it right — without spoiling the answers.
+
+> ⚠️ Every lab deliberately weakens the host. Run only on an **isolated VM**.
+> See [../SECURITY.md](../SECURITY.md).
+
+---
+
+## Prerequisites
+
+- Run the labs **on the target VM** (not a control node), as `root`/`sudo` to
+  deploy and as an **unprivileged user** to attack.
+- Any non-root account works for the attack side. The OVA's `exploit` user is
+  fine; `main_debian.yml` and Lab 02 also create `student01`–`student03`
+  (password `root`).
+- `ansible` must be installed (see `../Bare Metal Setup - Rutgers Cyber Range/baremetal setup installer/linux-installer.sh`).
+
+## How the labs work
+
+Each lab lives in `labs/<id>/` and contains:
+
+| File | What it is |
+|---|---|
+| `deploy.yml` | An Ansible playbook that creates the vulnerability and plants the flag. |
+| `guide.md` | The student-facing brief: background, objective, hints, remediation. |
+| `solution.md` | The full walkthrough (spoilers). |
+
+Deploy and manage labs with the launcher (run on the target VM):
+
+```bash
+cd labs
+./lab_launcher.sh            # interactive menu
+./lab_launcher.sh list       # list labs
+./lab_launcher.sh deploy 01  # deploy one lab (prefix match)
+./lab_launcher.sh deploy all # deploy everything
+./lab_launcher.sh reset      # remove lab artifacts
+```
+
+Or run a single lab directly:
+
+```bash
+sudo ansible-playbook labs/01-suid-privesc/deploy.yml
+```
+
+Check a captured flag (no plaintext answers are stored in the script):
+
+```bash
+cd labs
+./check_flags.sh 'RUCR{...}'
+./check_flags.sh --progress
+```
+
+## The labs
+
+| # | Lab | Technique | Difficulty | Kernel-dependent? |
+|---|-----|-----------|:---:|:---:|
+| 01 | [SUID binary privesc](01-suid-privesc/guide.md) | GTFOBins / setuid abuse | ⭐ | no |
+| 02 | [Sudo misconfiguration](02-sudo-misconfig/guide.md) | `sudo -l`, shell escapes | ⭐ | no |
+| 03 | [Cron privesc](03-cron-privesc/guide.md) | world-writable root cron script | ⭐⭐ | no |
+| 04 | [Capabilities privesc](04-capabilities-privesc/guide.md) | `cap_setuid` on an interpreter | ⭐⭐ | no |
+| 05 | [PATH hijacking](05-path-hijack/guide.md) | relative command + `$PATH` | ⭐⭐⭐ | no |
+| 06 | [Web exploitation (VulnBox)](06-web-exploitation/guide.md) | command injection + LFI | ⭐⭐⭐ | no |
+| — | [Dirty Pipe (bare-metal)](../docs/bare-metal-lab.md) | CVE-2022-0847 kernel exploit | ⭐⭐⭐ | **yes (5.8–5.16)** |
+
+## Suggested learning path
+
+1. **Enumerate first.** Read [Linux privesc methodology](../docs/guides/linux-privesc-methodology.md)
+   and practice the checklist on a freshly deployed box.
+2. **Local privesc fundamentals:** labs 01 → 02 → 03 → 04 → 05 (each teaches one
+   misconfiguration class, easiest first).
+3. **Web to root:** lab 06 — get a foothold via the web app, then re-use your
+   privesc skills to reach root.
+4. **The real CVE:** the [Dirty Pipe bare-metal lab](../docs/bare-metal-lab.md).
+5. **Defense:** for every lab, do the "Detection" and "Fix" sections, and work
+   through [detection & logging](../docs/guides/detection-and-logging.md).
+
+New to all this? Start with [Getting started](../docs/guides/00-getting-started.md).
+Want a competition format? See [CTF mode](../docs/ctf-mode.md).

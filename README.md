@@ -2,12 +2,15 @@
 
 A hands-on, **deliberately vulnerable** Linux lab for learning the full arc of a
 security engagement: reconnaissance, enumeration, exploitation, privilege
-escalation, and the defensive work of detecting it all in the logs.
+escalation, web attacks, and the defensive work of detecting it all in the logs.
 
-The flagship exercise is a local privilege-escalation attack using
-**CVE-2022-0847 ("Dirty Pipe")**. You can run the range as a local virtual
-machine (the *bare-metal track*) or stand it up in AWS with Terraform (the
-*cloud track*).
+It ships with a suite of **self-contained labs** — five Linux privilege-escalation
+scenarios, a vulnerable web app, and the flagship kernel exploit
+**CVE-2022-0847 ("Dirty Pipe")** — each with a student guide, a full solution, and
+a capture-the-flag flag you can self-verify. Run it as a local virtual machine
+(the *bare-metal track*) or stand it up in AWS with Terraform (the *cloud track*).
+
+**New here?** Start with the [Getting Started guide](docs/guides/00-getting-started.md).
 
 > ### ⚠️ Read this first
 > This range ships with real, exploitable weaknesses **on purpose**. It is for
@@ -22,16 +25,41 @@ machine (the *bare-metal track*) or stand it up in AWS with Terraform (the
 
 By working through the range you will practice:
 
-1. **Reconnaissance** — discovering a host's services and open ports (`nmap`, `ss`, `curl`).
-2. **Enumeration** — reading a running web server and the automation that built the box.
-3. **Vulnerability analysis** — confirming a kernel is in the affected range for a CVE.
-4. **Exploitation & privilege escalation** — compiling and running a real exploit to go from an unprivileged shell to `root`.
-5. **Capturing proof** — reading a root-only "flag" that an unprivileged user cannot.
-6. **Detection & defense** — finding the attacker's footprints in `auth.log`, kernel logs, and CloudWatch, and understanding how the vulnerability is patched.
+1. **Reconnaissance & enumeration** — discovering a host's services, users, permissions, and open ports (`nmap`, `ss`, `curl`), using a repeatable [methodology](docs/guides/linux-privesc-methodology.md).
+2. **Privilege escalation** — six distinct techniques: SUID abuse, sudo misconfiguration, cron, Linux capabilities, PATH hijacking, and a real kernel CVE.
+3. **Web exploitation** — command injection and local file inclusion against a deliberately vulnerable app, following an [OWASP-style method](docs/guides/web-app-testing.md).
+4. **Vulnerability analysis** — confirming a kernel is in the affected range for CVE-2022-0847 and understanding *why* it works.
+5. **Capturing proof** — reading root-only "flags" an unprivileged user cannot, and self-verifying them.
+6. **Detection & defense** — finding attacker footprints in `auth.log`, `auditd`, kernel logs, and CloudWatch, and remediating each weakness (the [blue-team guide](docs/guides/detection-and-logging.md)).
 
-These map directly onto the early phases of the MITRE ATT&CK and
-Cyber Kill Chain models, which the [instructor guide](docs/instructor-guide.md)
-discusses.
+These map directly onto the MITRE ATT&CK and Cyber Kill Chain models, which the
+[instructor guide](docs/instructor-guide.md) discusses.
+
+## Hands-on labs
+
+The heart of the range. Most labs are **kernel-independent**, so they work on any
+Linux VM. Each has a guide, a solution, and a flag.
+
+| # | Lab | Technique | Difficulty |
+|---|-----|-----------|:---:|
+| 01 | [SUID binary privesc](labs/01-suid-privesc/guide.md) | GTFOBins / setuid abuse | ⭐ |
+| 02 | [Sudo misconfiguration](labs/02-sudo-misconfig/guide.md) | shell escapes via `sudo` | ⭐ |
+| 03 | [Cron privesc](labs/03-cron-privesc/guide.md) | world-writable root cron job | ⭐⭐ |
+| 04 | [Capabilities privesc](labs/04-capabilities-privesc/guide.md) | `cap_setuid` on an interpreter | ⭐⭐ |
+| 05 | [PATH hijacking](labs/05-path-hijack/guide.md) | relative command + `$PATH` | ⭐⭐⭐ |
+| 06 | [Web exploitation (VulnBox)](labs/06-web-exploitation/guide.md) | command injection + LFI | ⭐⭐⭐ |
+| — | [Dirty Pipe](docs/bare-metal-lab.md) | CVE-2022-0847 kernel exploit | ⭐⭐⭐ |
+
+Deploy and manage them with the launcher, and self-check flags:
+
+```bash
+cd labs
+./lab_launcher.sh deploy all     # or: deploy 01
+./check_flags.sh 'RUCR{...}'     # validate a captured flag
+```
+
+See the [lab catalog](labs/README.md) for the full workflow, and
+[CTF mode](docs/ctf-mode.md) to run it as a competition.
 
 ## Choose your track
 
@@ -55,7 +83,22 @@ discusses.
 │   ├── cve-2022-0847-dirtypipe.md    <- deep dive on the vulnerability
 │   ├── aws-deployment.md             <- cloud track: deploy, access, tear down
 │   ├── instructor-guide.md           <- learning outcomes, flags, running a session
-│   └── troubleshooting.md            <- common errors for both tracks
+│   ├── ctf-mode.md                   <- run the range as a capture-the-flag event
+│   ├── troubleshooting.md            <- common errors for both tracks
+│   └── guides/                       <- instructional guides
+│       ├── 00-getting-started.md         <- absolute-beginner primer
+│       ├── linux-privesc-methodology.md  <- enumeration checklist
+│       ├── web-app-testing.md            <- OWASP-style web method
+│       ├── detection-and-logging.md      <- blue-team detection
+│       └── glossary.md                   <- every term explained
+│
+├── labs/                             <- the hands-on labs
+│   ├── README.md                     <- lab catalog + workflow
+│   ├── lab_launcher.sh               <- deploy / list / reset labs
+│   ├── check_flags.sh                <- self-service flag validator
+│   ├── reset_labs.sh                 <- remove lab artifacts
+│   ├── 01-suid-privesc/ … 05-path-hijack/   <- privesc labs (deploy.yml + guide + solution)
+│   └── 06-web-exploitation/          <- vulnerable web app + guide + solution
 │
 ├── Bare Metal Setup - Rutgers Cyber Range/
 │   ├── main_debian.yml               <- provision target (Debian/Ubuntu)

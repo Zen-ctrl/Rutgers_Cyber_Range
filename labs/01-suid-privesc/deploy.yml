@@ -1,0 +1,53 @@
+---
+# TITLE: SUID binary privilege escalation (GTFOBins)
+# ===========================================================================
+# Scenario: a well-meaning admin made a copy of `find` setuid-root so a script
+# could search protected directories. `find` can execute commands, so any user
+# who runs this setuid copy can spawn a shell that keeps root privileges.
+#
+# Skills: enumerating setuid binaries, using GTFOBins techniques.
+# Works on ANY kernel (no CVE required).
+#
+#   sudo ansible-playbook deploy.yml
+# ===========================================================================
+
+- name: "Lab 01 - SUID privilege escalation"
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    lab_dir: /opt/lab/01-suid-privesc
+    flag_text: "RUCR{suid_find_shell_to_root}"
+
+  tasks:
+    - name: Ensure the lab directory exists
+      ansible.builtin.file:
+        path: "{{ lab_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Plant the root-only flag
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/flag.txt"
+        content: "{{ flag_text }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Create a setuid-root copy of find (the intentional weakness)
+      ansible.builtin.copy:
+        src: /usr/bin/find
+        dest: "{{ lab_dir }}/find"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "04755"
+
+    - name: Explain the objective on screen
+      ansible.builtin.debug:
+        msg: >-
+          Lab 01 deployed. As an unprivileged user, enumerate setuid binaries
+          (find / -perm -4000 2>/dev/null), then abuse {{ lab_dir }}/find to
+          read {{ lab_dir }}/flag.txt. See guide.md.

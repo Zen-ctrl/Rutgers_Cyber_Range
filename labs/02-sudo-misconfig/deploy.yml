@@ -1,0 +1,65 @@
+---
+# TITLE: Sudo misconfiguration (NOPASSWD on a shell-capable binary)
+# ===========================================================================
+# Scenario: a user was granted passwordless sudo for `awk` so they could run a
+# reporting one-liner. But awk can execute shell commands, so that grant is
+# effectively full root.
+#
+# Skills: reading `sudo -l`, GTFOBins-style command escapes.
+# Works on ANY kernel.
+#
+#   sudo ansible-playbook deploy.yml
+# ===========================================================================
+
+- name: "Lab 02 - Sudo misconfiguration"
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    lab_dir: /opt/lab/02-sudo-misconfig
+    lab_user: student01
+    lab_user_password: "root"
+    flag_text: "RUCR{sudo_awk_shell_escape}"
+
+  tasks:
+    - name: Ensure the lab user exists
+      ansible.builtin.user:
+        name: "{{ lab_user }}"
+        shell: /bin/bash
+        home: "/srv/{{ lab_user }}"
+        create_home: true
+
+    - name: Ensure the lab user has a known password (lab convenience)
+      ansible.builtin.shell: "echo '{{ lab_user }}:{{ lab_user_password }}' | chpasswd"
+      no_log: true
+
+    - name: Ensure the lab directory exists
+      ansible.builtin.file:
+        path: "{{ lab_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Plant the root-only flag
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/flag.txt"
+        content: "{{ flag_text }}\n"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Grant passwordless sudo for awk (the intentional misconfiguration)
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/90-rucr-lab
+        content: "{{ lab_user }} ALL=(ALL) NOPASSWD: /usr/bin/awk\n"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: "visudo -cf %s"
+
+    - name: Explain the objective on screen
+      ansible.builtin.debug:
+        msg: >-
+          Lab 02 deployed. As {{ lab_user }}, run `sudo -l`, notice the awk
+          grant, and escape to a root shell to read {{ lab_dir }}/flag.txt.

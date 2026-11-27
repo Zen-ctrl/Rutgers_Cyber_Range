@@ -6,6 +6,29 @@ how to reset between cohorts.
 
 ---
 
+## The lab suite at a glance
+
+Beyond the flagship Dirty Pipe exercise, the range includes six self-contained
+labs (see the [lab catalog](../labs/README.md)). Five are **kernel-independent**,
+so they run on any Linux VM — handy when students' VMs don't all have a
+vulnerable kernel:
+
+- 01 SUID abuse · 02 sudo misconfig · 03 cron · 04 capabilities · 05 PATH hijack
+  (Linux privilege escalation), and 06 web exploitation (command injection + LFI).
+
+Deploy everything with `cd labs && ./lab_launcher.sh deploy all`, reset with
+`./lab_launcher.sh reset`, and have students self-verify flags with
+`./check_flags.sh`. To run the whole thing as a competition, see
+[CTF mode](ctf-mode.md), which includes a points board and a blue-team scoring
+scheme. The supporting guides —
+[getting started](guides/00-getting-started.md),
+[privesc methodology](guides/linux-privesc-methodology.md),
+[web testing](guides/web-app-testing.md),
+[detection & logging](guides/detection-and-logging.md), and the
+[glossary](guides/glossary.md) — make good pre-reading and lecture material.
+
+---
+
 ## Learning outcomes
 
 Students who complete the range should be able to:
