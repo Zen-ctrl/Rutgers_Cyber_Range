@@ -21,8 +21,9 @@ scale with difficulty.
 | [06b — Local File Inclusion](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐ | 150 |
 | [06c — SQL injection](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐⭐ | 200 |
 | [06d — Reflected XSS](../labs/06-web-exploitation/guide.md) | Web | ⭐⭐ | 150 |
+| [10 — Binary exploitation](../labs/10-binary-exploitation/guide.md) | Binary | ⭐⭐⭐⭐ | 350 |
 | [Dirty Pipe](bare-metal-lab.md) | Kernel CVE | ⭐⭐⭐ | 300 |
-| **Total** | | | **2050** |
+| **Total** | | | **2400** |
 
 Lab 07 (blue team) has no capture flag — score it under
 [detection scoring](#scoring-detection-blue-team) below.

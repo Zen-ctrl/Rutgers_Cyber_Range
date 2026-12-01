@@ -51,6 +51,7 @@ Linux VM. Each has a guide, a solution, and a flag.
 | 07 | [Detection / blue team](labs/07-detection-blueteam/guide.md) | auditd — *detect* the attacks | ⭐⭐⭐ |
 | 08 | [Writable /etc/passwd](labs/08-writable-passwd/guide.md) | add a UID-0 account | ⭐⭐ |
 | 09 | [LD_PRELOAD via sudo](labs/09-ld-preload/guide.md) | `env_keep` + shared library | ⭐⭐⭐ |
+| 10 | [Binary exploitation](labs/10-binary-exploitation/guide.md) | stack overflow → ret2win | ⭐⭐⭐⭐ |
 | — | [Dirty Pipe](docs/bare-metal-lab.md) | CVE-2022-0847 kernel exploit | ⭐⭐⭐ |
 
 Deploy and manage them with the launcher, and self-check flags:
@@ -110,7 +111,8 @@ See the [lab catalog](labs/README.md) for the full workflow. Track flags on the
 │   ├── 01-suid-privesc/ … 05-path-hijack/   <- privesc labs (deploy.yml + guide + solution)
 │   ├── 06-web-exploitation/          <- vulnerable web app (+ tools/, docker/)
 │   ├── 07-detection-blueteam/        <- auditd detection lab (defensive)
-│   └── 08-writable-passwd/, 09-ld-preload/  <- more privesc labs
+│   ├── 08-writable-passwd/, 09-ld-preload/  <- more privesc labs
+│   └── 10-binary-exploitation/       <- stack overflow / ret2win
 │
 ├── Bare Metal Setup - Rutgers Cyber Range/
 │   ├── main_debian.yml               <- provision target (Debian/Ubuntu)
@@ -130,6 +132,16 @@ See the [lab catalog](labs/README.md) for the full workflow. Track flags on the
 ```
 
 ## Quick start
+
+### Fastest local start (Vagrant)
+
+If you have Vagrant + VirtualBox, one command builds an isolated VM and deploys
+every kernel-independent lab (01–10):
+
+```bash
+vagrant up          # build + provision
+vagrant ssh         # then attack as 'vagrant' or 'su - student01' (pw: root)
+```
 
 ### Bare-metal / VM track (summary)
 

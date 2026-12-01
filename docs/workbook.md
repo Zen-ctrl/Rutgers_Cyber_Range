@@ -109,6 +109,15 @@ from web to root? Describe the chain: _________________________________________
 
 ---
 
+## Part D2 — Binary exploitation (Lab 10)
+
+- `win()` address (from `nm`/`objdump`): ______________________________
+- Offset to the saved return address: ________  How I found it: ________
+- Did you need a stack-alignment (`ret`) gadget? Why? __________________
+- Flag captured? ☐   One compiler protection that would have stopped it: ______
+
+---
+
 ## Part D — The real CVE (Dirty Pipe)
 
 - Kernel version and why it's vulnerable: ______________________________
@@ -141,4 +150,4 @@ Deploy Lab 07, re-run two attacks of your choice, and record detections.
 3. Which attacks would a **network** sensor never see, and what does that imply
    about where you must collect telemetry?
 
-**Score:** flags captured ____ / 12   ·   points ____ / 2050
+**Score:** flags captured ____ / 13   ·   points ____ / 2400

@@ -28,6 +28,7 @@ FLAGS=(
   "05-path-hijack|2b65245e84c1a3f4ef31642a676dd136a4151dc22713a0b09e92b38fee592ecf"
   "08-writable-passwd|9559e17122d6b1bd8f529ede432867cb960d1901a528015173143348e4bcc1b8"
   "09-ld-preload|4b67877c358f475fbfaeb294f1620ae648ee0a6e570b76b94dab7f97c1fa864b"
+  "10-binary-exploitation|ff321fe9e81d8962881155af15762e2be107078f28044136de5432397da31136"
   "06-web-exploitation (command injection)|d0d0c01c6e626c4f7d8c8f65410c1afa0e4d239bfbba46ad56091573a0233429"
   "06-web-exploitation (local file inclusion)|0d312d2acdbf788a5d821ccf36759d91f00daee19a10562dcce0b3daf2c4d2a0"
   "06-web-exploitation (SQL injection)|9b629388dc3f9cad0cd9a24d58bc7ca8a36de9b5426c772acdd0644218a4693f"

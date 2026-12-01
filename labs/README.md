@@ -80,6 +80,7 @@ cd labs
 | 07 | [Detection / blue team](07-detection-blueteam/guide.md) | auditd — *detect* the attacks | ⭐⭐⭐ | no |
 | 08 | [Writable /etc/passwd](08-writable-passwd/guide.md) | add a UID-0 account | ⭐⭐ | no |
 | 09 | [LD_PRELOAD via sudo](09-ld-preload/guide.md) | `env_keep` + shared library | ⭐⭐⭐ | no |
+| 10 | [Binary exploitation (ret2win)](10-binary-exploitation/guide.md) | stack buffer overflow | ⭐⭐⭐⭐ | no |
 | — | [Dirty Pipe (bare-metal)](../docs/bare-metal-lab.md) | CVE-2022-0847 kernel exploit | ⭐⭐⭐ | **yes (5.8–5.16)** |
 
 Lab 07 is **defensive** (no capture flag — you detect the others). Lab 06 can
